@@ -1,0 +1,2321 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulseboard Task Manager V2</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --bg-alt: #e8eef9;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-strong: #ffffff;
+      --line: #d3dceb;
+      --text: #172238;
+      --muted: #5a6782;
+      --accent: #2463eb;
+      --accent-soft: rgba(36, 99, 235, 0.12);
+      --good: #138a48;
+      --warn: #cc8b00;
+      --bad: #bb2f2f;
+      --shadow: 0 12px 35px rgba(21, 36, 73, 0.12);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-ui: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1320;
+      --bg-alt: #191f33;
+      --surface: rgba(29, 35, 56, 0.86);
+      --surface-strong: #222a42;
+      --line: #324062;
+      --text: #e5ebff;
+      --muted: #9ca9c9;
+      --accent: #6ea1ff;
+      --accent-soft: rgba(110, 161, 255, 0.18);
+      --good: #3dc27a;
+      --warn: #f3b13f;
+      --bad: #ff726c;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 8% 12%, rgba(36, 99, 235, 0.12), transparent 34%),
+        radial-gradient(circle at 88% 16%, rgba(47, 190, 169, 0.13), transparent 33%),
+        linear-gradient(135deg, var(--bg), var(--bg-alt));
+      transition: background 250ms ease, color 250ms ease;
+    }
+
+    .app-shell {
+      width: min(1400px, 96vw);
+      margin: 1.25rem auto;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 1rem;
+      min-height: calc(100vh - 2.5rem);
+      transition: grid-template-columns 260ms ease;
+    }
+
+    .app-shell.collapsed {
+      grid-template-columns: 78px minmax(0, 1fr);
+    }
+
+    .sidebar,
+    .main-panel {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .sidebar {
+      padding: 1rem;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 1rem;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: #fff;
+      background: linear-gradient(150deg, #2f7eff, #1d57d5);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .brand-copy {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn,
+    .button,
+    .select,
+    .input,
+    .textarea {
+      border: 1px solid var(--line);
+      color: inherit;
+      background: var(--surface-strong);
+      border-radius: 10px;
+      transition: border-color 170ms ease, box-shadow 170ms ease, background 170ms ease;
+      font: inherit;
+    }
+
+    .icon-btn,
+    .button {
+      cursor: pointer;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      font-size: 1.05rem;
+    }
+
+    .button {
+      height: 36px;
+      padding: 0 0.8rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .button.ghost {
+      background: transparent;
+    }
+
+    .button:focus-visible,
+    .icon-btn:focus-visible,
+    .select:focus-visible,
+    .input:focus-visible,
+    .textarea:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .icon-btn:hover,
+    .button:hover {
+      border-color: var(--accent);
+    }
+
+    .project-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      font-size: 0.9rem;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .input,
+    .select {
+      height: 36px;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 74px;
+      line-height: 1.45;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .project-list,
+    .filter-stack {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .project-item {
+      padding: 0.58rem 0.68rem;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      min-width: 0;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .project-item:hover {
+      border-color: var(--line);
+      background: rgba(127, 145, 191, 0.12);
+    }
+
+    .project-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .project-item.drop-target {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .project-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .project-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.92rem;
+    }
+
+    .project-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 0.1rem 0.35rem;
+      border-radius: 999px;
+      background: rgba(114, 131, 170, 0.16);
+    }
+
+    .sidebar-footer {
+      display: grid;
+      gap: 0.55rem;
+      padding-top: 0.2rem;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .main-panel {
+      padding: 1rem;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 0.8rem;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.8rem;
+      align-items: start;
+    }
+
+    .topbar-copy h1 {
+      margin: 0;
+      font-size: clamp(1.24rem, 1.6vw, 1.55rem);
+      letter-spacing: 0.01em;
+    }
+
+    .topbar-copy p {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      max-width: 72ch;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .storage-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex: 1 1 100%;
+    }
+
+    .storage-row .select {
+      min-width: 170px;
+      width: auto;
+      flex: 0 1 auto;
+    }
+
+    .save-badge {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      border-radius: 999px;
+      padding: 0.28rem 0.6rem;
+      min-width: 140px;
+      text-align: center;
+    }
+
+    .save-badge.storage {
+      min-width: 240px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .toolbar .field {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .toolbar label {
+      font-size: 0.77rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 0.7rem;
+      align-content: start;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .task-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .task-list::-webkit-scrollbar-thumb {
+      background: rgba(96, 115, 157, 0.4);
+      border-radius: 999px;
+    }
+
+    .task-card {
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      border-radius: var(--radius-md);
+      padding: 0.78rem;
+      display: grid;
+      gap: 0.65rem;
+      transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .task-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(82, 110, 169, 0.85);
+    }
+
+    .task-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .task-card.dragging {
+      opacity: 0.45;
+    }
+
+    .task-card.drop-before {
+      border-top: 3px solid var(--accent);
+    }
+
+    .task-main {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.6rem;
+      align-items: start;
+    }
+
+    .drag-handle {
+      user-select: none;
+      color: var(--muted);
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      cursor: grab;
+      padding-top: 0.2rem;
+    }
+
+    .task-main input[type="checkbox"] {
+      margin-top: 0.32rem;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .task-title-input {
+      border: none;
+      background: transparent;
+      width: 100%;
+      font-size: 1.02rem;
+      font-weight: 650;
+      color: var(--text);
+      padding: 0;
+    }
+
+    .task-title-input.completed {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-title-input:focus {
+      outline: none;
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .chip {
+      border-radius: 999px;
+      padding: 0.16rem 0.52rem;
+      font-size: 0.76rem;
+      background: rgba(112, 130, 171, 0.17);
+      color: var(--text);
+      border: 1px solid transparent;
+    }
+
+    .chip.priority-high,
+    .chip.priority-urgent {
+      background: rgba(215, 103, 103, 0.18);
+      border-color: rgba(187, 47, 47, 0.4);
+    }
+
+    .chip.priority-medium {
+      background: rgba(245, 186, 84, 0.18);
+      border-color: rgba(204, 139, 0, 0.45);
+    }
+
+    .chip.priority-low {
+      background: rgba(88, 172, 120, 0.18);
+      border-color: rgba(19, 138, 72, 0.35);
+    }
+
+    .chip.due-overdue {
+      color: var(--bad);
+      border-color: rgba(187, 47, 47, 0.45);
+      background: rgba(187, 47, 47, 0.14);
+    }
+
+    .chip.due-today {
+      color: var(--warn);
+      border-color: rgba(204, 139, 0, 0.5);
+      background: rgba(204, 139, 0, 0.14);
+    }
+
+    .task-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(130px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .task-field {
+      display: grid;
+      gap: 0.26rem;
+      min-width: 0;
+    }
+
+    .task-field label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .subtasks {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.55rem;
+      display: grid;
+      gap: 0.45rem;
+      background: rgba(127, 145, 191, 0.08);
+    }
+
+    .subtask-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.83rem;
+    }
+
+    .subtask-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .subtask-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .subtask-item input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    .subtask-title-input {
+      height: 30px;
+      padding: 0.2rem 0.45rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-strong);
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .subtask-title-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .subtask-add {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.42rem;
+    }
+
+    .empty-state {
+      padding: 2rem 1rem;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: var(--surface-strong);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      padding: 0.65rem 0.82rem;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 25;
+      font-size: 0.9rem;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .app-shell.collapsed .hide-collapsed {
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .app-shell.collapsed .project-item {
+      grid-template-columns: auto;
+      justify-content: center;
+      padding-inline: 0.3rem;
+    }
+
+    .app-shell.collapsed .project-count,
+    .app-shell.collapsed .project-name,
+    .app-shell.collapsed .section-title,
+    .app-shell.collapsed .sidebar-footer,
+    .app-shell.collapsed .project-add {
+      display: none;
+    }
+
+    @media (max-width: 1050px) {
+      .task-grid {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 840px) {
+      .app-shell,
+      .app-shell.collapsed {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        grid-template-rows: auto auto auto auto;
+      }
+
+      .app-shell.collapsed .project-add,
+      .app-shell.collapsed .project-count,
+      .app-shell.collapsed .project-name,
+      .app-shell.collapsed .section-title,
+      .app-shell.collapsed .sidebar-footer {
+        display: initial;
+      }
+
+      .app-shell.collapsed .project-item {
+        grid-template-columns: auto 1fr auto;
+        justify-content: initial;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar-actions {
+        justify-content: flex-start;
+      }
+
+      .task-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <header class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark">P</div>
+          <div class="brand-copy hide-collapsed">
+            <div class="brand-title">Pulseboard</div>
+            <div class="brand-subtitle">Real-time task manager</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="sidebarToggle" type="button" aria-label="Toggle sidebar">☰</button>
+      </header>
+
+      <section class="project-section">
+        <h2 class="section-title">Projects</h2>
+        <div class="project-add hide-collapsed">
+          <input class="input" id="projectInput" type="text" maxlength="48" placeholder="Add project">
+          <button class="button" id="addProjectBtn" type="button">Add</button>
+        </div>
+        <ul class="project-list" id="projectList"></ul>
+      </section>
+
+      <section>
+        <h2 class="section-title">Filters</h2>
+        <ul class="filter-stack hide-collapsed">
+          <li>
+            <label for="statusFilter" class="hint">Status</label>
+            <select class="select" id="statusFilter">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
+          </li>
+          <li>
+            <label for="priorityFilter" class="hint">Priority</label>
+            <select class="select" id="priorityFilter">
+              <option value="all">All</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </li>
+          <li>
+            <label for="dueFilter" class="hint">Due date</label>
+            <select class="select" id="dueFilter">
+              <option value="all">All</option>
+              <option value="today">Today</option>
+              <option value="overdue">Overdue</option>
+              <option value="week">Next 7 days</option>
+              <option value="none">No due date</option>
+            </select>
+          </li>
+        </ul>
+      </section>
+
+      <footer class="sidebar-footer hide-collapsed">
+        <p class="hint">Shortcuts: <strong>Cmd/Ctrl+N</strong> new task, <strong>Cmd/Ctrl+D</strong> complete, <strong>Cmd/Ctrl+S</strong> save.</p>
+      </footer>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <h1 id="mainTitle">All Tasks</h1>
+          <p>Inline editing, subtasks, recurring schedules, tags, drag-and-drop, and optional synced-folder storage (V2).</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="storage-row">
+            <select class="select" id="storageMode" title="Storage backend">
+              <option value="local">Storage: This browser</option>
+              <option value="folder">Storage: Synced folder</option>
+            </select>
+            <button class="button ghost" id="connectFolderBtn" type="button">Connect folder</button>
+            <button class="button ghost" id="syncNowBtn" type="button">Sync now</button>
+          </div>
+          <div class="save-badge storage" id="storageBadge">Storage: local</div>
+          <div class="save-badge" id="saveBadge">Ready</div>
+          <button class="button ghost" id="themeToggle" type="button">Toggle theme</button>
+          <button class="button primary" id="newTaskBtn" type="button">New task</button>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <div class="field">
+          <label for="statusFilterTop">Status</label>
+          <select class="select" id="statusFilterTop">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="priorityFilterTop">Priority</label>
+          <select class="select" id="priorityFilterTop">
+            <option value="all">All</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dueFilterTop">Due Date</label>
+          <select class="select" id="dueFilterTop">
+            <option value="all">All</option>
+            <option value="today">Today</option>
+            <option value="overdue">Overdue</option>
+            <option value="week">Next 7 days</option>
+            <option value="none">No due date</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="task-list" id="taskList" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const LOCAL_CACHE_KEY = "pulseboard_state_v2_cache";
+      const THEME_KEY = "pulseboard_theme_v2";
+      const STORAGE_SETTINGS_KEY = "pulseboard_storage_settings_v2";
+      const HANDLE_DB_NAME = "pulseboard-folder-handles-v2";
+      const HANDLE_STORE_NAME = "handles";
+      const DATA_FILE_NAME = "pulseboard-data-v2.json";
+      const SAVE_DEBOUNCE_MS = 2000;
+      const PROJECT_COLORS = ["#2463eb", "#0da18f", "#d77717", "#8d5fd3", "#d13f6f", "#348d44"];
+
+      const appShell = document.getElementById("appShell");
+      const projectList = document.getElementById("projectList");
+      const taskList = document.getElementById("taskList");
+      const mainTitle = document.getElementById("mainTitle");
+      const saveBadge = document.getElementById("saveBadge");
+      const storageBadge = document.getElementById("storageBadge");
+      const toastEl = document.getElementById("toast");
+
+      const statusFilter = document.getElementById("statusFilter");
+      const priorityFilter = document.getElementById("priorityFilter");
+      const dueFilter = document.getElementById("dueFilter");
+      const statusFilterTop = document.getElementById("statusFilterTop");
+      const priorityFilterTop = document.getElementById("priorityFilterTop");
+      const dueFilterTop = document.getElementById("dueFilterTop");
+
+      const projectInput = document.getElementById("projectInput");
+      const addProjectBtn = document.getElementById("addProjectBtn");
+      const newTaskBtn = document.getElementById("newTaskBtn");
+      const themeToggle = document.getElementById("themeToggle");
+      const sidebarToggle = document.getElementById("sidebarToggle");
+      const storageModeSelect = document.getElementById("storageMode");
+      const connectFolderBtn = document.getElementById("connectFolderBtn");
+      const syncNowBtn = document.getElementById("syncNowBtn");
+
+      let saveTimer = null;
+      let toastTimer = null;
+      let draggingTaskId = null;
+      let saveInFlight = Promise.resolve();
+      let restoredHandles = false;
+
+      const folderSync = {
+        supported: typeof window.showDirectoryPicker === "function" && typeof window.indexedDB !== "undefined",
+        dirHandle: null,
+        fileHandle: null,
+        ready: false
+      };
+
+      let storageSettings = normalizeStorageSettings(loadStorageSettings());
+      let state = normalizeState(loadLocalCacheState() || createDefaultState());
+      if (!folderSync.supported && storageSettings.backend === "folder") {
+        storageSettings.backend = "local";
+        saveStorageSettings();
+      }
+      applyTheme(getInitialTheme());
+      syncFilterControls();
+      storageModeSelect.value = storageSettings.backend;
+      renderAll();
+      updateStorageUi();
+      updateSaveBadge("Loaded");
+      void initializeFolderSync();
+
+      function uid() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      }
+
+      function nowIso() {
+        return new Date().toISOString();
+      }
+
+      function toDateInputValue(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateInput(value) {
+        if (!value) return null;
+        const bits = value.split("-").map(Number);
+        if (bits.length !== 3) return null;
+        const [y, m, d] = bits;
+        if (!y || !m || !d) return null;
+        return new Date(y, m - 1, d);
+      }
+
+      function startOfDay(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      }
+
+      function addDays(date, days) {
+        const next = new Date(date);
+        next.setDate(next.getDate() + days);
+        return next;
+      }
+
+      function addMonths(date, months) {
+        const next = new Date(date);
+        next.setMonth(next.getMonth() + months);
+        return next;
+      }
+
+      function esc(text) {
+        return String(text || "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function normalizeStorageSettings(candidate) {
+        return {
+          backend: candidate?.backend === "folder" ? "folder" : "local"
+        };
+      }
+
+      function loadStorageSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          console.warn("Failed to load storage settings", err);
+          return null;
+        }
+      }
+
+      function saveStorageSettings() {
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(storageSettings));
+        } catch (err) {
+          console.warn("Failed to save storage settings", err);
+        }
+      }
+
+      function loadLocalCacheState() {
+        try {
+          const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed?.state || parsed;
+        } catch (err) {
+          console.warn("Failed to load local cache", err);
+          return null;
+        }
+      }
+
+      function writeLocalCacheState(snapshot) {
+        try {
+          const payload = {
+            schemaVersion: 2,
+            savedAt: nowIso(),
+            state: snapshot
+          };
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn("Failed to write local cache", err);
+        }
+      }
+
+      function updateStorageUi(messageOverride = "") {
+        storageModeSelect.value = storageSettings.backend;
+        const backend = storageSettings.backend;
+
+        connectFolderBtn.disabled = !folderSync.supported;
+        syncNowBtn.disabled = backend === "folder" ? !folderSync.ready : false;
+
+        let status = "Storage: this browser only";
+        if (!folderSync.supported) {
+          status = "Folder sync unavailable in this browser";
+        } else if (backend === "folder" && folderSync.ready) {
+          status = "Storage: synced folder connected";
+        } else if (backend === "folder" && !folderSync.ready) {
+          status = "Storage: synced folder not connected";
+        }
+        if (messageOverride) {
+          status = messageOverride;
+        }
+        storageBadge.textContent = status;
+      }
+
+      async function openHandleDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(HANDLE_DB_NAME, 1);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(HANDLE_STORE_NAME)) {
+              db.createObjectStore(HANDLE_STORE_NAME);
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
+        });
+      }
+
+      async function idbSet(key, value) {
+        const db = await openHandleDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(HANDLE_STORE_NAME, "readwrite");
+          tx.objectStore(HANDLE_STORE_NAME).put(value, key);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error || new Error("IndexedDB write failed"));
+          };
+        });
+      }
+
+      async function idbGet(key) {
+        const db = await openHandleDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(HANDLE_STORE_NAME, "readonly");
+          const request = tx.objectStore(HANDLE_STORE_NAME).get(key);
+          request.onsuccess = () => {
+            db.close();
+            resolve(request.result || null);
+          };
+          request.onerror = () => {
+            db.close();
+            reject(request.error || new Error("IndexedDB read failed"));
+          };
+        });
+      }
+
+      async function restoreFolderHandles() {
+        if (!folderSync.supported || restoredHandles) {
+          return;
+        }
+        restoredHandles = true;
+        try {
+          folderSync.dirHandle = await idbGet("dirHandle");
+          folderSync.fileHandle = await idbGet("fileHandle");
+        } catch (err) {
+          console.warn("Unable to restore folder handles", err);
+        }
+      }
+
+      async function verifyFolderPermission(request) {
+        if (!folderSync.dirHandle) {
+          return false;
+        }
+        const options = { mode: "readwrite" };
+        try {
+          const query = await folderSync.dirHandle.queryPermission(options);
+          if (query === "granted") {
+            return true;
+          }
+          if (request) {
+            const grant = await folderSync.dirHandle.requestPermission(options);
+            return grant === "granted";
+          }
+        } catch (err) {
+          console.warn("Folder permission check failed", err);
+        }
+        return false;
+      }
+
+      async function ensureDataFileHandle() {
+        if (!folderSync.dirHandle) {
+          return null;
+        }
+        if (!folderSync.fileHandle) {
+          folderSync.fileHandle = await folderSync.dirHandle.getFileHandle(DATA_FILE_NAME, { create: true });
+          await idbSet("fileHandle", folderSync.fileHandle);
+        }
+        return folderSync.fileHandle;
+      }
+
+      async function ensureFolderReady(requestPermission) {
+        if (!folderSync.supported) {
+          return false;
+        }
+        await restoreFolderHandles();
+        if (!folderSync.dirHandle) {
+          folderSync.ready = false;
+          return false;
+        }
+        const granted = await verifyFolderPermission(requestPermission);
+        if (!granted) {
+          folderSync.ready = false;
+          return false;
+        }
+        await ensureDataFileHandle();
+        folderSync.ready = true;
+        return true;
+      }
+
+      function parsePersistedSnapshot(rawText) {
+        const parsed = JSON.parse(rawText);
+        return parsed?.state || parsed;
+      }
+
+      async function readFolderState() {
+        if (!(await ensureFolderReady(false))) {
+          return null;
+        }
+        const fileHandle = await ensureDataFileHandle();
+        const file = await fileHandle.getFile();
+        if (!file || file.size === 0) {
+          return null;
+        }
+        const text = await file.text();
+        if (!text.trim()) {
+          return null;
+        }
+        return parsePersistedSnapshot(text);
+      }
+
+      async function writeFolderState(snapshot) {
+        if (!(await ensureFolderReady(false))) {
+          throw new Error("Folder not ready");
+        }
+        const fileHandle = await ensureDataFileHandle();
+        const writable = await fileHandle.createWritable();
+        const payload = {
+          schemaVersion: 2,
+          app: "pulseboard",
+          savedAt: nowIso(),
+          state: snapshot
+        };
+        await writable.write(JSON.stringify(payload, null, 2));
+        await writable.close();
+      }
+
+      async function connectFolderFlow() {
+        if (!folderSync.supported) {
+          showToast("Folder sync is not supported in this browser");
+          return false;
+        }
+        try {
+          folderSync.dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+          const granted = await verifyFolderPermission(true);
+          if (!granted) {
+            folderSync.ready = false;
+            updateStorageUi();
+            showToast("Folder permission was not granted");
+            return false;
+          }
+          await idbSet("dirHandle", folderSync.dirHandle);
+          folderSync.fileHandle = null;
+          await ensureDataFileHandle();
+          folderSync.ready = true;
+          updateStorageUi();
+          showToast("Synced folder connected");
+          return true;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            return false;
+          }
+          console.error("Failed to connect folder", err);
+          showToast("Could not connect folder");
+          return false;
+        }
+      }
+
+      async function initializeFolderSync() {
+        if (!folderSync.supported) {
+          updateStorageUi();
+          return;
+        }
+        await ensureFolderReady(false);
+        if (storageSettings.backend === "folder" && folderSync.ready) {
+          try {
+            const folderState = await readFolderState();
+            if (folderState) {
+              state = normalizeState(folderState);
+              syncFilterControls();
+              renderAll();
+              updateSaveBadge("Loaded from folder");
+            }
+          } catch (err) {
+            console.error("Failed to load folder state", err);
+            showToast("Unable to load folder data");
+          }
+        }
+        updateStorageUi();
+      }
+
+      async function switchStorageBackend(nextBackend) {
+        storageSettings.backend = nextBackend === "folder" ? "folder" : "local";
+        saveStorageSettings();
+
+        if (storageSettings.backend === "folder") {
+          const ready = await ensureFolderReady(false);
+          if (ready) {
+            try {
+              const folderState = await readFolderState();
+              if (folderState) {
+                state = normalizeState(folderState);
+                syncFilterControls();
+                renderAll();
+                updateSaveBadge("Loaded from folder");
+              } else {
+                await queueSave("Saved to folder");
+              }
+            } catch (err) {
+              console.error("Failed while switching to folder backend", err);
+              showToast("Could not load folder data");
+            }
+          } else {
+            updateSaveBadge("Folder mode active (connect folder)");
+          }
+        }
+        updateStorageUi();
+      }
+
+      function getInitialTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "dark" || saved === "light") {
+          return saved;
+        }
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      function createDefaultState() {
+        const inboxId = uid();
+        const sprintId = uid();
+        const now = startOfDay(new Date());
+        const tomorrow = toDateInputValue(addDays(now, 1));
+        const inThree = toDateInputValue(addDays(now, 3));
+        const ts = nowIso();
+
+        return {
+          projects: [
+            { id: inboxId, name: "Inbox", color: PROJECT_COLORS[0], createdAt: ts },
+            { id: sprintId, name: "Sprint", color: PROJECT_COLORS[1], createdAt: ts }
+          ],
+          tasks: [
+            {
+              id: uid(),
+              projectId: inboxId,
+              title: "Map onboarding flow",
+              description: "Outline setup, account creation, and first success moment.",
+              dueDate: tomorrow,
+              priority: "high",
+              completed: false,
+              tags: ["product", "ux"],
+              recurring: "none",
+              subtasks: [
+                { id: uid(), title: "Interview support team", completed: true },
+                { id: uid(), title: "Draft journey diagram", completed: false }
+              ],
+              order: 10,
+              createdAt: ts,
+              updatedAt: ts
+            },
+            {
+              id: uid(),
+              projectId: sprintId,
+              title: "Weekly KPI review",
+              description: "Capture cycle time, reopen rate, and deployment success.",
+              dueDate: inThree,
+              priority: "medium",
+              completed: false,
+              tags: ["ops", "metrics"],
+              recurring: "weekly",
+              subtasks: [],
+              order: 10,
+              createdAt: ts,
+              updatedAt: ts
+            }
+          ],
+          filters: {
+            status: "all",
+            priority: "all",
+            due: "all"
+          },
+          ui: {
+            selectedProjectId: "all",
+            selectedTaskId: null,
+            sidebarCollapsed: false
+          },
+          meta: {
+            lastSavedAt: null
+          }
+        };
+      }
+
+      function normalizeState(candidate) {
+        const base = createDefaultState();
+        const next = {
+          projects: Array.isArray(candidate?.projects) && candidate.projects.length ? candidate.projects : base.projects,
+          tasks: Array.isArray(candidate?.tasks) ? candidate.tasks : base.tasks,
+          filters: {
+            status: candidate?.filters?.status || "all",
+            priority: candidate?.filters?.priority || "all",
+            due: candidate?.filters?.due || "all"
+          },
+          ui: {
+            selectedProjectId: candidate?.ui?.selectedProjectId || "all",
+            selectedTaskId: candidate?.ui?.selectedTaskId || null,
+            sidebarCollapsed: Boolean(candidate?.ui?.sidebarCollapsed)
+          },
+          meta: {
+            lastSavedAt: candidate?.meta?.lastSavedAt || null
+          }
+        };
+
+        next.projects = next.projects.map((project, idx) => ({
+          id: String(project.id || uid()),
+          name: String(project.name || `Project ${idx + 1}`),
+          color: project.color || PROJECT_COLORS[idx % PROJECT_COLORS.length],
+          createdAt: project.createdAt || nowIso()
+        }));
+
+        const projectIds = new Set(next.projects.map((project) => project.id));
+        next.tasks = next.tasks.map((task, idx) => ({
+          id: String(task.id || uid()),
+          projectId: projectIds.has(task.projectId) ? task.projectId : next.projects[0].id,
+          title: String(task.title || "Untitled task"),
+          description: String(task.description || ""),
+          dueDate: task.dueDate ? String(task.dueDate) : "",
+          priority: ["low", "medium", "high", "urgent"].includes(task.priority) ? task.priority : "medium",
+          completed: Boolean(task.completed),
+          tags: Array.isArray(task.tags) ? task.tags.map((tag) => String(tag)).filter(Boolean) : [],
+          recurring: ["none", "daily", "weekly", "monthly"].includes(task.recurring) ? task.recurring : "none",
+          subtasks: Array.isArray(task.subtasks)
+            ? task.subtasks.map((subtask) => ({
+                id: String(subtask.id || uid()),
+                title: String(subtask.title || "Untitled subtask"),
+                completed: Boolean(subtask.completed)
+              }))
+            : [],
+          order: Number.isFinite(task.order) ? task.order : (idx + 1) * 10,
+          createdAt: task.createdAt || nowIso(),
+          updatedAt: task.updatedAt || nowIso()
+        }));
+
+        if (next.ui.selectedProjectId !== "all" && !projectIds.has(next.ui.selectedProjectId)) {
+          next.ui.selectedProjectId = "all";
+        }
+
+        if (!next.tasks.some((task) => task.id === next.ui.selectedTaskId)) {
+          next.ui.selectedTaskId = next.tasks[0]?.id || null;
+        }
+
+        if (next.ui.sidebarCollapsed) {
+          appShell.classList.add("collapsed");
+        }
+
+        return next;
+      }
+
+      function scheduleSave() {
+        updateSaveBadge("Unsaved changes");
+        window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => {
+          void queueSave("Auto-saved");
+        }, SAVE_DEBOUNCE_MS);
+      }
+
+      async function persistState(label = "Saved") {
+        try {
+          state.meta.lastSavedAt = nowIso();
+          writeLocalCacheState(state);
+          if (storageSettings.backend === "folder") {
+            if (!folderSync.ready) {
+              updateStorageUi("Storage: folder mode needs connection");
+              updateSaveBadge("Saved locally (folder offline)", true);
+              return false;
+            }
+            await writeFolderState(state);
+          }
+          updateStorageUi();
+          updateSaveBadge(label, true);
+          return true;
+        } catch (err) {
+          console.error("Failed to save state", err);
+          updateStorageUi();
+          updateSaveBadge("Save failed");
+          return false;
+        }
+      }
+
+      function queueSave(label = "Saved") {
+        saveInFlight = saveInFlight.then(() => persistState(label));
+        return saveInFlight;
+      }
+
+      function updateSaveBadge(prefix, useTime = false) {
+        if (!useTime || !state.meta.lastSavedAt) {
+          saveBadge.textContent = prefix;
+          return;
+        }
+        const time = new Date(state.meta.lastSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        saveBadge.textContent = `${prefix} ${time}`;
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 1600);
+      }
+
+      function syncFilterControls() {
+        statusFilter.value = state.filters.status;
+        priorityFilter.value = state.filters.priority;
+        dueFilter.value = state.filters.due;
+        statusFilterTop.value = state.filters.status;
+        priorityFilterTop.value = state.filters.priority;
+        dueFilterTop.value = state.filters.due;
+      }
+
+      function setFilter(key, value) {
+        state.filters[key] = value;
+        syncFilterControls();
+        renderTasks();
+      }
+
+      function activeProjectName() {
+        if (state.ui.selectedProjectId === "all") return "All Tasks";
+        const project = state.projects.find((item) => item.id === state.ui.selectedProjectId);
+        return project ? project.name : "Tasks";
+      }
+
+      function getProjectCounts() {
+        const counts = { all: 0 };
+        for (const project of state.projects) {
+          counts[project.id] = 0;
+        }
+        for (const task of state.tasks) {
+          if (!task.completed) {
+            counts.all += 1;
+            counts[task.projectId] = (counts[task.projectId] || 0) + 1;
+          }
+        }
+        return counts;
+      }
+
+      function getTasksInProject(projectId) {
+        return state.tasks
+          .filter((task) => task.projectId === projectId)
+          .sort((a, b) => a.order - b.order);
+      }
+
+      function reindexProject(projectId) {
+        const tasks = getTasksInProject(projectId);
+        tasks.forEach((task, index) => {
+          task.order = (index + 1) * 10;
+          task.updatedAt = nowIso();
+        });
+      }
+
+      function isDueToday(task) {
+        if (!task.dueDate) return false;
+        const due = parseDateInput(task.dueDate);
+        if (!due) return false;
+        const today = startOfDay(new Date());
+        return due.getTime() === today.getTime();
+      }
+
+      function isDueOverdue(task) {
+        if (!task.dueDate || task.completed) return false;
+        const due = parseDateInput(task.dueDate);
+        if (!due) return false;
+        const today = startOfDay(new Date());
+        return due.getTime() < today.getTime();
+      }
+
+      function inNextWeek(task) {
+        if (!task.dueDate) return false;
+        const due = parseDateInput(task.dueDate);
+        if (!due) return false;
+        const today = startOfDay(new Date());
+        const week = addDays(today, 7);
+        return due >= today && due <= week;
+      }
+
+      function getFilteredTasks() {
+        const selectedProjectId = state.ui.selectedProjectId;
+        const statusFilterValue = state.filters.status;
+        const priorityFilterValue = state.filters.priority;
+        const dueFilterValue = state.filters.due;
+
+        return state.tasks
+          .filter((task) => {
+            if (selectedProjectId !== "all" && task.projectId !== selectedProjectId) {
+              return false;
+            }
+            if (statusFilterValue === "active" && task.completed) {
+              return false;
+            }
+            if (statusFilterValue === "completed" && !task.completed) {
+              return false;
+            }
+            if (priorityFilterValue !== "all" && task.priority !== priorityFilterValue) {
+              return false;
+            }
+            if (dueFilterValue === "today" && !isDueToday(task)) {
+              return false;
+            }
+            if (dueFilterValue === "overdue" && !isDueOverdue(task)) {
+              return false;
+            }
+            if (dueFilterValue === "week" && !inNextWeek(task)) {
+              return false;
+            }
+            if (dueFilterValue === "none" && task.dueDate) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.projectId === b.projectId) {
+              return a.order - b.order;
+            }
+            const projectA = state.projects.find((project) => project.id === a.projectId)?.name || "";
+            const projectB = state.projects.find((project) => project.id === b.projectId)?.name || "";
+            return projectA.localeCompare(projectB);
+          });
+      }
+
+      function dueChip(task) {
+        if (!task.dueDate) return "";
+        if (isDueOverdue(task)) {
+          return `<span class="chip due-overdue">Overdue ${esc(task.dueDate)}</span>`;
+        }
+        if (isDueToday(task)) {
+          return `<span class="chip due-today">Due today</span>`;
+        }
+        return `<span class="chip">Due ${esc(task.dueDate)}</span>`;
+      }
+
+      function recurringLabel(task) {
+        if (task.recurring === "none") return "";
+        return `<span class="chip">Recurring: ${esc(task.recurring)}</span>`;
+      }
+
+      function subtaskProgress(task) {
+        const total = task.subtasks.length;
+        if (!total) return "0/0";
+        const done = task.subtasks.filter((item) => item.completed).length;
+        return `${done}/${total}`;
+      }
+
+      function renderProjects() {
+        const counts = getProjectCounts();
+        const rows = [
+          `<li class="project-item ${state.ui.selectedProjectId === "all" ? "active" : ""}" data-project-id="all">
+            <span class="project-color" style="background: linear-gradient(130deg, #7184b5, #495d9e)"></span>
+            <span class="project-name">All tasks</span>
+            <span class="project-count">${counts.all || 0}</span>
+          </li>`
+        ];
+
+        for (const project of state.projects) {
+          const activeClass = state.ui.selectedProjectId === project.id ? "active" : "";
+          rows.push(
+            `<li class="project-item ${activeClass}" data-project-id="${esc(project.id)}">
+              <span class="project-color" style="background:${esc(project.color)}"></span>
+              <span class="project-name">${esc(project.name)}</span>
+              <span class="project-count">${counts[project.id] || 0}</span>
+            </li>`
+          );
+        }
+
+        projectList.innerHTML = rows.join("");
+      }
+
+      function projectOptions(task) {
+        return state.projects
+          .map((project) => {
+            const selected = task.projectId === project.id ? "selected" : "";
+            return `<option value="${esc(project.id)}" ${selected}>${esc(project.name)}</option>`;
+          })
+          .join("");
+      }
+
+      function renderTask(task) {
+        const selectedClass = task.id === state.ui.selectedTaskId ? "selected" : "";
+        const projectName = state.projects.find((project) => project.id === task.projectId)?.name || "Unknown";
+        const tags = task.tags.map((tag) => `<span class="chip">#${esc(tag)}</span>`).join("");
+        const subtasks = task.subtasks
+          .map(
+            (subtask) =>
+              `<li class="subtask-item" data-subtask-id="${esc(subtask.id)}">
+                <input class="subtask-toggle" type="checkbox" ${subtask.completed ? "checked" : ""}>
+                <input class="subtask-title-input" type="text" value="${esc(subtask.title)}">
+                <button class="icon-btn" type="button" data-action="delete-subtask" title="Delete subtask">✕</button>
+              </li>`
+          )
+          .join("");
+
+        return `<article class="task-card ${selectedClass}" draggable="true" data-task-id="${esc(task.id)}">
+          <div class="task-main">
+            <span class="drag-handle" aria-hidden="true">⋮⋮</span>
+            <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6rem;align-items:start;">
+              <input class="task-complete-toggle" type="checkbox" ${task.completed ? "checked" : ""} title="Mark complete">
+              <input class="task-title-input ${task.completed ? "completed" : ""}" data-field="title" type="text" value="${esc(task.title)}" spellcheck="true">
+            </div>
+            <div class="task-actions">
+              <button class="icon-btn" type="button" data-action="delete-task" title="Delete task">🗑</button>
+            </div>
+          </div>
+
+          <div class="task-meta">
+            <span class="chip priority-${esc(task.priority)}">${esc(task.priority)}</span>
+            ${dueChip(task)}
+            <span class="chip">${esc(projectName)}</span>
+            ${recurringLabel(task)}
+            ${tags}
+          </div>
+
+          <textarea class="textarea task-description-input" data-field="description" placeholder="Task description">${esc(task.description)}</textarea>
+
+          <div class="task-grid">
+            <div class="task-field">
+              <label>Due date</label>
+              <input class="input" data-field="dueDate" type="date" value="${esc(task.dueDate || "")}">
+            </div>
+            <div class="task-field">
+              <label>Priority</label>
+              <select class="select" data-field="priority">
+                <option value="low" ${task.priority === "low" ? "selected" : ""}>Low</option>
+                <option value="medium" ${task.priority === "medium" ? "selected" : ""}>Medium</option>
+                <option value="high" ${task.priority === "high" ? "selected" : ""}>High</option>
+                <option value="urgent" ${task.priority === "urgent" ? "selected" : ""}>Urgent</option>
+              </select>
+            </div>
+            <div class="task-field">
+              <label>Recurring</label>
+              <select class="select" data-field="recurring">
+                <option value="none" ${task.recurring === "none" ? "selected" : ""}>None</option>
+                <option value="daily" ${task.recurring === "daily" ? "selected" : ""}>Daily</option>
+                <option value="weekly" ${task.recurring === "weekly" ? "selected" : ""}>Weekly</option>
+                <option value="monthly" ${task.recurring === "monthly" ? "selected" : ""}>Monthly</option>
+              </select>
+            </div>
+            <div class="task-field">
+              <label>Project</label>
+              <select class="select" data-field="projectId">
+                ${projectOptions(task)}
+              </select>
+            </div>
+          </div>
+
+          <div class="task-field">
+            <label>Tags (comma separated)</label>
+            <input class="input" data-field="tags" type="text" value="${esc(task.tags.join(", "))}" placeholder="design, backend, bugfix">
+          </div>
+
+          <section class="subtasks">
+            <div class="subtask-head">
+              <strong>Subtasks</strong>
+              <span>${subtaskProgress(task)}</span>
+            </div>
+            <ul class="subtask-list">${subtasks}</ul>
+            <div class="subtask-add">
+              <input class="input new-subtask-input" type="text" maxlength="120" placeholder="Add subtask and press Enter">
+              <button class="button" data-action="add-subtask" type="button">Add</button>
+            </div>
+          </section>
+        </article>`;
+      }
+
+      function ensureSelectionVisible(filteredTasks) {
+        const selectedExists = filteredTasks.some((task) => task.id === state.ui.selectedTaskId);
+        if (!selectedExists) {
+          state.ui.selectedTaskId = filteredTasks[0]?.id || null;
+        }
+      }
+
+      function renderTasks() {
+        const filteredTasks = getFilteredTasks();
+        ensureSelectionVisible(filteredTasks);
+
+        if (!filteredTasks.length) {
+          taskList.innerHTML = `<div class="empty-state">No tasks match these filters. Create a new task or adjust filters.</div>`;
+          return;
+        }
+
+        taskList.innerHTML = filteredTasks.map(renderTask).join("");
+      }
+
+      function renderAll() {
+        mainTitle.textContent = activeProjectName();
+        if (state.ui.sidebarCollapsed) {
+          appShell.classList.add("collapsed");
+        } else {
+          appShell.classList.remove("collapsed");
+        }
+        renderProjects();
+        renderTasks();
+      }
+
+      function getTaskById(taskId) {
+        return state.tasks.find((task) => task.id === taskId) || null;
+      }
+
+      function moveTaskToProject(taskId, projectId, showFeedback = true) {
+        const task = getTaskById(taskId);
+        if (!task) return;
+
+        const fromProjectId = task.projectId;
+        if (fromProjectId !== projectId) {
+          task.projectId = projectId;
+          task.updatedAt = nowIso();
+          reindexProject(fromProjectId);
+        }
+
+        const projectTasks = getTasksInProject(projectId).filter((item) => item.id !== task.id);
+        projectTasks.push(task);
+        projectTasks.forEach((item, index) => {
+          item.order = (index + 1) * 10;
+          item.updatedAt = nowIso();
+        });
+
+        scheduleSave();
+        renderAll();
+        if (showFeedback) {
+          showToast("Task moved");
+        }
+      }
+
+      function reorderTask(sourceId, targetId) {
+        if (!sourceId || !targetId || sourceId === targetId) {
+          return;
+        }
+
+        const sourceTask = getTaskById(sourceId);
+        const targetTask = getTaskById(targetId);
+        if (!sourceTask || !targetTask) {
+          return;
+        }
+
+        const sourceProjectId = sourceTask.projectId;
+        const targetProjectId = targetTask.projectId;
+
+        if (sourceProjectId !== targetProjectId) {
+          reindexProject(sourceProjectId);
+          sourceTask.projectId = targetProjectId;
+        }
+
+        const ordered = getTasksInProject(targetProjectId).filter((task) => task.id !== sourceTask.id);
+        const targetIndex = ordered.findIndex((task) => task.id === targetId);
+        const insertAt = targetIndex >= 0 ? targetIndex : ordered.length;
+        ordered.splice(insertAt, 0, sourceTask);
+
+        ordered.forEach((task, index) => {
+          task.order = (index + 1) * 10;
+          task.updatedAt = nowIso();
+        });
+
+        scheduleSave();
+        renderAll();
+      }
+
+      function createTask(projectId = null) {
+        const targetProjectId =
+          projectId ||
+          (state.ui.selectedProjectId !== "all" ? state.ui.selectedProjectId : state.projects[0]?.id);
+
+        if (!targetProjectId) {
+          showToast("Create a project first");
+          return;
+        }
+
+        const projectTasks = getTasksInProject(targetProjectId);
+        const order = projectTasks.length ? projectTasks[projectTasks.length - 1].order + 10 : 10;
+        const newTask = {
+          id: uid(),
+          projectId: targetProjectId,
+          title: "Untitled task",
+          description: "",
+          dueDate: "",
+          priority: "medium",
+          completed: false,
+          tags: [],
+          recurring: "none",
+          subtasks: [],
+          order,
+          createdAt: nowIso(),
+          updatedAt: nowIso()
+        };
+
+        state.tasks.push(newTask);
+        state.ui.selectedTaskId = newTask.id;
+        if (state.ui.selectedProjectId === "all") {
+          state.ui.selectedProjectId = targetProjectId;
+        }
+
+        scheduleSave();
+        renderAll();
+
+        const titleInput = taskList.querySelector(`[data-task-id="${newTask.id}"] .task-title-input`);
+        if (titleInput) {
+          titleInput.focus();
+          titleInput.select();
+        }
+      }
+
+      function deleteTask(taskId) {
+        const index = state.tasks.findIndex((task) => task.id === taskId);
+        if (index < 0) return;
+
+        const [task] = state.tasks.splice(index, 1);
+        reindexProject(task.projectId);
+
+        const visible = getFilteredTasks();
+        state.ui.selectedTaskId = visible[0]?.id || state.tasks[0]?.id || null;
+
+        scheduleSave();
+        renderAll();
+        showToast("Task deleted");
+      }
+
+      function nextRecurringDueDate(task) {
+        const base = task.dueDate ? parseDateInput(task.dueDate) : startOfDay(new Date());
+        if (!base) return "";
+
+        if (task.recurring === "daily") {
+          return toDateInputValue(addDays(base, 1));
+        }
+        if (task.recurring === "weekly") {
+          return toDateInputValue(addDays(base, 7));
+        }
+        if (task.recurring === "monthly") {
+          return toDateInputValue(addMonths(base, 1));
+        }
+        return task.dueDate;
+      }
+
+      function spawnRecurringTask(task) {
+        if (task.recurring === "none") {
+          return;
+        }
+
+        const projectTasks = getTasksInProject(task.projectId);
+        const order = projectTasks.length ? projectTasks[projectTasks.length - 1].order + 10 : 10;
+        const clone = {
+          ...task,
+          id: uid(),
+          completed: false,
+          dueDate: nextRecurringDueDate(task),
+          subtasks: task.subtasks.map((subtask) => ({ id: uid(), title: subtask.title, completed: false })),
+          order,
+          createdAt: nowIso(),
+          updatedAt: nowIso()
+        };
+
+        state.tasks.push(clone);
+      }
+
+      function setTaskCompleted(taskId, completed) {
+        const task = getTaskById(taskId);
+        if (!task) return;
+        const wasCompleted = task.completed;
+        task.completed = completed;
+        task.updatedAt = nowIso();
+
+        if (!wasCompleted && completed && task.recurring !== "none") {
+          spawnRecurringTask(task);
+          showToast("Recurring task rolled forward");
+        }
+
+        scheduleSave();
+        renderAll();
+      }
+
+      function createProject(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return;
+
+        const exists = state.projects.some((project) => project.name.toLowerCase() === clean.toLowerCase());
+        if (exists) {
+          showToast("Project already exists");
+          return;
+        }
+
+        const project = {
+          id: uid(),
+          name: clean,
+          color: PROJECT_COLORS[state.projects.length % PROJECT_COLORS.length],
+          createdAt: nowIso()
+        };
+
+        state.projects.push(project);
+        state.ui.selectedProjectId = project.id;
+        projectInput.value = "";
+
+        scheduleSave();
+        renderAll();
+      }
+
+      function updateTaskField(taskId, field, value) {
+        const task = getTaskById(taskId);
+        if (!task) return;
+
+        if (field === "tags") {
+          task.tags = String(value)
+            .split(",")
+            .map((token) => token.trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 10);
+        } else if (field === "priority") {
+          task.priority = ["low", "medium", "high", "urgent"].includes(value) ? value : "medium";
+        } else if (field === "recurring") {
+          task.recurring = ["none", "daily", "weekly", "monthly"].includes(value) ? value : "none";
+        } else if (field === "projectId") {
+          moveTaskToProject(taskId, value, false);
+          return;
+        } else if (field === "title") {
+          task.title = String(value || "").trim() || "Untitled task";
+        } else if (field === "description") {
+          task.description = String(value || "");
+        } else if (field === "dueDate") {
+          task.dueDate = String(value || "");
+        }
+
+        task.updatedAt = nowIso();
+        scheduleSave();
+      }
+
+      function addSubtask(taskId, title) {
+        const task = getTaskById(taskId);
+        const clean = String(title || "").trim();
+        if (!task || !clean) return;
+
+        task.subtasks.push({ id: uid(), title: clean, completed: false });
+        task.updatedAt = nowIso();
+        scheduleSave();
+        renderTasks();
+      }
+
+      function updateSubtask(taskId, subtaskId, patch) {
+        const task = getTaskById(taskId);
+        if (!task) return;
+
+        const subtask = task.subtasks.find((entry) => entry.id === subtaskId);
+        if (!subtask) return;
+
+        if (Object.prototype.hasOwnProperty.call(patch, "title")) {
+          subtask.title = String(patch.title || "").trim() || "Untitled subtask";
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, "completed")) {
+          subtask.completed = Boolean(patch.completed);
+        }
+
+        task.updatedAt = nowIso();
+        scheduleSave();
+      }
+
+      function deleteSubtask(taskId, subtaskId) {
+        const task = getTaskById(taskId);
+        if (!task) return;
+
+        const before = task.subtasks.length;
+        task.subtasks = task.subtasks.filter((entry) => entry.id !== subtaskId);
+        if (task.subtasks.length === before) return;
+
+        task.updatedAt = nowIso();
+        scheduleSave();
+        renderTasks();
+      }
+
+      function selectedTask() {
+        return getTaskById(state.ui.selectedTaskId);
+      }
+
+      function isEditable(target) {
+        if (!target) return false;
+        const tag = target.tagName;
+        return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+      }
+
+      function clearDropHighlights() {
+        taskList.querySelectorAll(".drop-before").forEach((el) => el.classList.remove("drop-before"));
+        projectList.querySelectorAll(".drop-target").forEach((el) => el.classList.remove("drop-target"));
+      }
+
+      function updateSelectedStyles(taskId) {
+        taskList.querySelectorAll(".task-card.selected").forEach((el) => el.classList.remove("selected"));
+        if (!taskId) return;
+        const selected = taskList.querySelector(`.task-card[data-task-id="${taskId}"]`);
+        if (selected) {
+          selected.classList.add("selected");
+        }
+      }
+
+      projectList.addEventListener("click", (event) => {
+        const item = event.target.closest(".project-item");
+        if (!item) return;
+        state.ui.selectedProjectId = item.dataset.projectId;
+        renderAll();
+      });
+
+      projectList.addEventListener("dragover", (event) => {
+        const item = event.target.closest(".project-item[data-project-id]");
+        if (!item || !draggingTaskId) return;
+        event.preventDefault();
+        clearDropHighlights();
+        item.classList.add("drop-target");
+      });
+
+      projectList.addEventListener("dragleave", (event) => {
+        const item = event.target.closest(".project-item[data-project-id]");
+        if (!item) return;
+        item.classList.remove("drop-target");
+      });
+
+      projectList.addEventListener("drop", (event) => {
+        const item = event.target.closest(".project-item[data-project-id]");
+        if (!item || !draggingTaskId) return;
+        event.preventDefault();
+        const targetProjectId = item.dataset.projectId;
+        if (targetProjectId && targetProjectId !== "all") {
+          moveTaskToProject(draggingTaskId, targetProjectId);
+        }
+        clearDropHighlights();
+        draggingTaskId = null;
+      });
+
+      function attachFilterSync(control, key) {
+        control.addEventListener("change", () => setFilter(key, control.value));
+      }
+
+      attachFilterSync(statusFilter, "status");
+      attachFilterSync(priorityFilter, "priority");
+      attachFilterSync(dueFilter, "due");
+      attachFilterSync(statusFilterTop, "status");
+      attachFilterSync(priorityFilterTop, "priority");
+      attachFilterSync(dueFilterTop, "due");
+
+      addProjectBtn.addEventListener("click", () => createProject(projectInput.value));
+      projectInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          createProject(projectInput.value);
+        }
+      });
+
+      newTaskBtn.addEventListener("click", () => createTask());
+
+      storageModeSelect.addEventListener("change", async () => {
+        const next = storageModeSelect.value;
+        if (next === "folder" && !folderSync.supported) {
+          storageModeSelect.value = storageSettings.backend;
+          showToast("Folder sync is not supported in this browser");
+          return;
+        }
+        await switchStorageBackend(next);
+      });
+
+      connectFolderBtn.addEventListener("click", async () => {
+        const connected = await connectFolderFlow();
+        if (!connected) {
+          return;
+        }
+        if (storageSettings.backend === "folder") {
+          try {
+            const folderState = await readFolderState();
+            if (folderState) {
+              state = normalizeState(folderState);
+              syncFilterControls();
+              renderAll();
+              updateSaveBadge("Loaded from folder");
+            } else {
+              await queueSave("Folder initialized");
+            }
+          } catch (err) {
+            console.error("Failed to read connected folder data", err);
+            showToast("Could not read folder data");
+          }
+        }
+        updateStorageUi();
+      });
+
+      syncNowBtn.addEventListener("click", async () => {
+        const saved = await queueSave("Synced");
+        if (saved) {
+          showToast("Sync complete");
+        } else if (storageSettings.backend === "folder" && !folderSync.ready) {
+          showToast("Connect a synced folder first");
+        }
+        updateStorageUi();
+      });
+
+      themeToggle.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        const next = current === "dark" ? "light" : "dark";
+        applyTheme(next);
+        showToast(next === "dark" ? "Dark mode enabled" : "Light mode enabled");
+      });
+
+      sidebarToggle.addEventListener("click", () => {
+        state.ui.sidebarCollapsed = !state.ui.sidebarCollapsed;
+        scheduleSave();
+        renderAll();
+      });
+
+      taskList.addEventListener("click", (event) => {
+        const card = event.target.closest(".task-card");
+        const actionEl = event.target.closest("[data-action]");
+
+        if (card) {
+          const nextId = card.dataset.taskId;
+          if (state.ui.selectedTaskId !== nextId) {
+            state.ui.selectedTaskId = nextId;
+            updateSelectedStyles(nextId);
+          }
+        }
+        if (!actionEl || !card) return;
+
+        const taskId = card.dataset.taskId;
+        if (actionEl.dataset.action === "delete-task") {
+          deleteTask(taskId);
+        }
+
+        if (actionEl.dataset.action === "add-subtask") {
+          const input = card.querySelector(".new-subtask-input");
+          addSubtask(taskId, input?.value || "");
+          if (input) input.value = "";
+        }
+
+        if (actionEl.dataset.action === "delete-subtask") {
+          const row = actionEl.closest(".subtask-item");
+          if (!row) return;
+          deleteSubtask(taskId, row.dataset.subtaskId);
+        }
+      });
+
+      taskList.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        const input = event.target.closest(".new-subtask-input");
+        const card = event.target.closest(".task-card");
+        if (!input || !card) return;
+
+        event.preventDefault();
+        addSubtask(card.dataset.taskId, input.value);
+        input.value = "";
+      });
+
+      taskList.addEventListener("input", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card) return;
+        const taskId = card.dataset.taskId;
+
+        if (event.target.matches(".task-title-input") || event.target.matches(".task-description-input")) {
+          const field = event.target.dataset.field;
+          updateTaskField(taskId, field, event.target.value);
+        }
+
+        if (event.target.matches(".subtask-title-input")) {
+          const row = event.target.closest(".subtask-item");
+          if (!row) return;
+          updateSubtask(taskId, row.dataset.subtaskId, { title: event.target.value });
+        }
+      });
+
+      taskList.addEventListener("change", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card) return;
+        const taskId = card.dataset.taskId;
+
+        if (event.target.matches(".task-complete-toggle")) {
+          setTaskCompleted(taskId, event.target.checked);
+          return;
+        }
+
+        if (event.target.matches("[data-field]")) {
+          updateTaskField(taskId, event.target.dataset.field, event.target.value);
+          renderAll();
+          return;
+        }
+
+        if (event.target.matches(".subtask-toggle")) {
+          const row = event.target.closest(".subtask-item");
+          if (!row) return;
+          updateSubtask(taskId, row.dataset.subtaskId, { completed: event.target.checked });
+          renderTasks();
+        }
+      });
+
+      taskList.addEventListener("focusout", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card) return;
+
+        if (event.target.matches('[data-field="tags"]')) {
+          updateTaskField(card.dataset.taskId, "tags", event.target.value);
+          renderTasks();
+        }
+      });
+
+      taskList.addEventListener("dragstart", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card) return;
+
+        draggingTaskId = card.dataset.taskId;
+        card.classList.add("dragging");
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggingTaskId);
+      });
+
+      taskList.addEventListener("dragend", (event) => {
+        const card = event.target.closest(".task-card");
+        if (card) {
+          card.classList.remove("dragging");
+        }
+        clearDropHighlights();
+        draggingTaskId = null;
+      });
+
+      taskList.addEventListener("dragover", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card || !draggingTaskId) return;
+
+        event.preventDefault();
+        clearDropHighlights();
+        if (card.dataset.taskId !== draggingTaskId) {
+          card.classList.add("drop-before");
+        }
+      });
+
+      taskList.addEventListener("drop", (event) => {
+        const card = event.target.closest(".task-card");
+        if (!card || !draggingTaskId) return;
+
+        event.preventDefault();
+        const targetId = card.dataset.taskId;
+        reorderTask(draggingTaskId, targetId);
+        clearDropHighlights();
+        draggingTaskId = null;
+      });
+
+      document.addEventListener("keydown", (event) => {
+        const cmd = event.metaKey || event.ctrlKey;
+        if (!cmd) return;
+
+        const key = event.key.toLowerCase();
+        const editing = isEditable(event.target);
+
+        if (key === "s") {
+          event.preventDefault();
+          void queueSave("Saved").then((saved) => {
+            if (saved) {
+              showToast("Saved now");
+            } else {
+              showToast("Saved locally");
+            }
+            updateStorageUi();
+          });
+          return;
+        }
+
+        if (editing) {
+          return;
+        }
+
+        if (key === "n") {
+          event.preventDefault();
+          createTask();
+          return;
+        }
+
+        if (key === "d") {
+          event.preventDefault();
+          const task = selectedTask();
+          if (!task) return;
+          setTaskCompleted(task.id, true);
+          return;
+        }
+
+        if (key === "delete" || event.key === "Backspace") {
+          event.preventDefault();
+          const task = selectedTask();
+          if (!task) return;
+          deleteTask(task.id);
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (saveTimer) {
+          window.clearTimeout(saveTimer);
+          state.meta.lastSavedAt = nowIso();
+          writeLocalCacheState(state);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
